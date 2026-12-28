@@ -1,0 +1,16 @@
+{
+  "name": "Aditya Tambe",
+  "degree": "B.Tech in Electronics and Computer Science Engineering",
+  "skills": [
+    "Python", "SQL", "JavaScript", "TypeScript",
+    "FastAPI", "Flask", "React", "Tailwind CSS", "HTML", "CSS", "REST API",
+    "PostgreSQL",
+    "Machine Learning", "scikit-learn", "XGBoost", "NLP", "Pandas", "NumPy", "OpenCV",
+    "Git", "GitHub"
+  ],
+  "projects": [
+    {"name": "FedCredit customer portal", "about": "Loan application website in React and TypeScript"},
+    {"name": "DermaScan AI", "about": "Android app that classifies skin photos on the device"},
+    {"name": "Heart disease risk prediction", "about": "Compared four classifiers and added a fuzzy logic system"}
+  ]
+}

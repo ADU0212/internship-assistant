@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internship Assistant</title>
+<style>
+  :root { --ink:#1d2733; --soft:#5a6675; --line:#d5dbe2; --blue:#2b4c7e; --yes:#2f6b4f; --no:#8f4a3c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f5f7f9; color:var(--ink); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:40px 20px 80px; }
+  h1 { margin:0 0 4px; font-size:28px; }
+  h2 { font-size:17px; margin:28px 0 8px; }
+  p { margin:0 0 16px; color:var(--soft); }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  textarea { width:100%; min-height:220px; padding:12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; resize:vertical; }
+  button { margin-top:12px; padding:11px 20px; border:0; border-radius:8px; background:var(--blue); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  :focus-visible { outline:3px solid #8fb0dc; outline-offset:2px; }
+  #message { margin-top:14px; min-height:24px; color:var(--no); }
+  #result { border-top:1px solid var(--line); margin-top:20px; padding-top:20px; }
+  #score { font-size:24px; font-weight:700; }
+  ul { margin:0; padding:0; list-style:none; }
+  .skills { display:flex; flex-wrap:wrap; gap:8px; }
+  .skills li { padding:3px 11px; border:1px solid currentColor; border-radius:20px; background:#fff; }
+  .yes { color:var(--yes); } .no { color:var(--no); }
+  #study li { margin-bottom:10px; } #study b { display:block; }
+  details { margin-top:28px; } summary { cursor:pointer; font-weight:600; }
+  pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Internship Assistant</h1>
+  <p>Paste a job description to see how well your resume fits it.</p>
+  <form id="form">
+    <label for="text">Job description</label>
+    <textarea id="text" maxlength="15000" required></textarea>
+    <button id="button">Check my fit</button>
+  </form>
+  <div id="message" role="status"></div>
+  <section id="result" hidden>
+    <div id="score"></div>
+    <p id="demo" hidden>Demo mode: fixed rules were used instead of an AI model.</p>
+    <h2>Skills you have</h2><ul id="matched" class="skills yes"></ul>
+    <h2>Skills you are missing</h2><ul id="missing" class="skills no"></ul>
+    <h2>Good to have</h2><ul id="optional" class="skills"></ul>
+    <h2>Study before the interview</h2><ul id="study"></ul>
+    <details><summary>What the agent did</summary><pre id="steps"></pre></details>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+
+// textContent shows text as plain text, so a job description can't add code to the page.
+function item(text, className = '') {
+  const li = document.createElement('li');
+  li.textContent = text;
+  li.className = className;
+  return li;
+}
+function fill(id, items) {
+  $(id).replaceChildren(...(items.length ? items : [item('None')]));
+}
+
+function show(data) {
+  const total = data.matched.length + data.missing.length;
+  $('score').textContent = data.score === null
+    ? 'No required skills were found in this text.'
+    : `${data.score}% match: you have ${data.matched.length} of ${total} required skills`;
+  $('demo').hidden = !data.demo;
+  fill('matched', data.matched.map(s => item(s)));
+  fill('missing', data.missing.map(s => item(s)));
+  fill('optional', [...data.optional_matched.map(s => item(s, 'yes')),
+                    ...data.optional_missing.map(s => item(s, 'no'))]);
+  fill('study', data.study.map(topic => {
+    const li = item(topic.why), name = document.createElement('b');
+    name.textContent = topic.skill;
+    li.prepend(name);
+    return li;
+  }));
+  $('steps').textContent = data.steps
+    .map(s => `Step ${s.step}: ${s.tool}\n${JSON.stringify(s.result, null, 2)}`).join('\n\n');
+  $('result').hidden = false;
+}
+
+$('form').addEventListener('submit', async event => {
+  event.preventDefault();
+  $('button').disabled = true;
+  $('result').hidden = true;
+  $('message').textContent = 'Checking...';
+  try {
+    const response = await fetch('/api/check', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text: $('text').value}),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Please check the text and try again.');
+    show(data);
+    $('message').textContent = '';
+  } catch (error) {
+    $('message').textContent = error.message;
+  } finally {
+    $('button').disabled = false;
+  }
+});
+</script>
+</body>
+</html>
