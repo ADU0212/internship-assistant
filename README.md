@@ -35,6 +35,10 @@ The loop is plain Python in [`assistant/agent.py`](assistant/agent.py), without 
 
 You need Python 3.10 or newer.
 
+**On Windows:** download the project and double-click `start.bat`. The first start takes a few minutes.
+
+**Or from the command line:**
+
 ```
 git clone https://github.com/ADU0212/internship-assistant
 cd internship-assistant
